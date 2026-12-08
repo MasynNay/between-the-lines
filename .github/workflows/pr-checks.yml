@@ -22,9 +22,11 @@ jobs:
           node --check demo/data.js
           node --check demo/demo.js
           node --check demo/import-engine.js
+          node --check demo/atlas-engine.js
           node tests/local-import.test.cjs
           node tests/privacy-workflow.test.cjs
           node tests/demo.test.cjs
+          node tests/story-atlas.test.cjs
           python3 tests/verify_site.py
       - name: Bundle the production PDF.js worker
         shell: bash
