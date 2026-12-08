@@ -281,9 +281,53 @@
     for(const s of stories)state.progress[s.id]=1;state.storyId=stories[0].id;state.activePage=1;state.person=null;state.answer=null;state.query='';state.importMessage='All imports cleared from this tab.';setTheme('amethyst');persist();navigate('library',true);toast('Demo reset and imported documents cleared');
   });
   qs('#view-content').addEventListener('change',ev=>{if(ev.target.id==='story-pick')openStory(ev.target.value);if(ev.target.id==='local-section')changeProgress(Number(ev.target.value));if(ev.target.id==='book-upload')importDocument(ev.target.files?.[0]);});
-  qs('#view-content').addEventListener('submit',ev=>{if(ev.target.id==='page-jump-form'){ev.preventDefault();const n=Number(qs('#page-jump-input')?.value);if(Number.isInteger(n))goToPage(n);return;}if(ev.target.id!=='ask-form')return;ev.preventDefault();const input=qs('#question-input');if(input)answerQuestion(input.value.trim());});
+  qs('#view-content').addEventListener('submit',ev=>{if(ev.target.id==='atlas-form'){
+      ev.preventDefault();
+      const s=story(),p=progress();
+      try {
+        if(!window.BTL_STORY_ATLAS)throw Error('Story Atlas could not be loaded. Reload this page and retry.');
+        window.BTL_STORY_ATLAS.add(s,p,{
+          page:Number(ev.target.dataset.atlasPage),
+          category:qs('#atlas-category')?.value,
+          label:qs('#atlas-label')?.value,
+          quote:qs('#atlas-quote')?.value
+        });
+        render();toast('Source-linked note saved in this tab');
+      } catch(err) {
+        const status=qs('#atlas-status');
+        if(status)status.textContent=String(err.message||err);
+      }
+      return;
+    }
+    if(ev.target.id==='page-jump-form'){ev.preventDefault();const n=Number(qs('#page-jump-input')?.value);if(Number.isInteger(n))goToPage(n);return;}if(ev.target.id!=='ask-form')return;ev.preventDefault();const input=qs('#question-input');if(input)answerQuestion(input.value.trim());});
   qs('#view-content').addEventListener('click',ev=>{
     const btn=ev.target.closest('button');if(!btn)return;
+    if(btn.dataset.atlasRemove){
+      if(window.confirm('Remove this reader note from the current document?')){
+        window.BTL_STORY_ATLAS?.remove(story(),btn.dataset.atlasRemove);
+        render();toast('Reader note removed');
+      }
+      return;
+    }
+    if(btn.hasAttribute?.('data-atlas-selection')){
+      const selected=window.getSelection?.();
+      const region=qs('.source-reading-text');
+      const status=qs('#atlas-status');
+      if(!selected||!region?.contains?.(selected.anchorNode)||!region?.contains?.(selected.focusNode)){
+        if(status)status.textContent='Select text from the source page above first.';
+        return;
+      }
+      const quote=selected.toString().trim();
+      const field=qs('#atlas-quote');
+      if(quote.length<12||quote.length>420){
+        if(status)status.textContent='Highlight a passage of 12–420 characters.';
+      }else if(field){
+        field.value=quote;
+        if(status)status.textContent='Passage copied into the form; add a category and label.';
+        field.focus();
+      }
+      return;
+    }
     if(btn.hasAttribute?.('data-import-trigger')){qs('#book-upload')?.click();return;}
     if(btn.hasAttribute?.('data-cancel-import')){importToken++;state.importing=false;state.importMessage='Import cancelled. No document was saved.';render();return;}
     if(btn.dataset.removeStory){removeImported(btn.dataset.removeStory);return;}
