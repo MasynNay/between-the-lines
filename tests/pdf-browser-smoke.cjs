@@ -31,6 +31,15 @@ async function run(){
  await page.goto(origin+'/demo/');await page.locator('#book-upload').setInputFiles({name:'Original_Fixture.pdf',mimeType:'application/pdf',buffer:fixture()});
  await page.locator('.source-reading-page').waitFor({timeout:30000}).catch(async e=>{throw Error('PDF import: '+await page.locator('#import-status').innerText()+' '+e);});
  assert.match(await page.locator('.source-reading-text').innerText(),/copper key/);assert.doesNotMatch(await page.locator('.source-reading-text').innerText(),/lanternword/);
+ // Real Chromium path: source-verified user notes from a genuine parsed PDF.
+ await page.locator('#atlas-category').selectOption('Object');
+ await page.locator('#atlas-label').fill('Copper key reader note');
+ await page.locator('#atlas-quote').fill('Ada found the copper key in the archive.');
+ await page.locator('#atlas-form button[type="submit"]').click();
+ await page.locator('#workspace-tabs [data-guide-view="objects"]').click();
+ assert.match(await page.locator('.atlas-entry').innerText(),/Copper key reader note/);
+ assert.match(await page.locator('.atlas-entry').innerText(),/Open PDF page 1/);
+ await page.locator('#workspace-tabs [data-guide-view="story"]').click();
  await page.locator('#local-section').selectOption('2');assert.match(await page.locator('.source-reading-text').innerText(),/lanternword/);
  await page.locator('#workspace-tabs [data-guide-view="evidence"]').click();
  await page.locator('#question-input').fill('copper lanternword');await page.locator('#ask-form button').click();
@@ -40,12 +49,30 @@ async function run(){
  assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('answer-pane')),true,'search results should receive keyboard focus');
  await page.locator('.answer-pane [data-source-page="2"]').click();
  assert.match(await page.locator('.source-reading-header').innerText(),/PAGE 2 \/ 2/);
- assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('source-reading-page')),true,'page navigation should focus the cited page');await page.locator('[data-view="library"].nav-item').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('source-reading-page')),true,'page navigation should focus the cited page');
+ await page.locator('#atlas-category').selectOption('Event');
+ await page.locator('#atlas-label').fill('Harbor map testimony');
+ await page.locator('#atlas-quote').fill('Mara wrote lanternword on the harbor map.');
+ await page.locator('#atlas-form button[type="submit"]').click();
+ await page.locator('#workspace-tabs [data-guide-view="events"]').click();
+ assert.match(await page.locator('.atlas-entry').innerText(),/Harbor map testimony/);
+ await page.locator('#workspace-tabs [data-guide-view="story"]').click();
+ await page.locator('#local-section').selectOption('1');
+ await page.locator('#workspace-tabs [data-guide-view="events"]').click();
+ assert.equal(await page.locator('.atlas-entry').count(),0,'rewound notes must not appear');
+ await page.locator('#workspace-tabs [data-guide-view="story"]').click();
+ await page.locator('#local-section').selectOption('2');
+ await page.locator('#workspace-tabs [data-guide-view="events"]').click();
+ assert.match(await page.locator('.atlas-entry').innerText(),/Harbor map testimony/);
+ page.on('dialog',dialog=>dialog.accept());
+ await page.locator('.atlas-entry [data-atlas-remove]').click();
+ assert.equal(await page.locator('.atlas-entry').count(),0,'deleted note must disappear');
+ await page.locator('[data-view="library"].nav-item').click();
  await page.locator('#view-content [data-remove-story]').first().click();assert.match(await page.locator('#import-status').innerText(),/removed from this tab/);
  await page.locator('#book-upload').setInputFiles({name:'Empty_Scan.pdf',mimeType:'application/pdf',buffer:fixture(true)});
  await page.waitForFunction(()=>document.querySelector('#import-status')?.textContent?.includes('no selectable text'),null,{timeout:30000});
  assert.deepEqual(external,[],'Unexpected network activity');assert.deepEqual(errors,[],'Browser JS errors');
- const saved=await page.evaluate(()=>JSON.stringify(localStorage));assert.ok(!saved.includes('lanternword'),'private text persisted');
- console.log('PASS '+width+'px: real PDF.js + worker, source citation, spoiler gate, scan warning, no uploaded data');await context.close();}}
+ const saved=await page.evaluate(()=>JSON.stringify(localStorage));assert.ok(!saved.includes('lanternword')&&!saved.includes('Copper key reader note')&&!saved.includes('Harbor map testimony'),'private source text or reader labels persisted');
+ console.log('PASS '+width+'px: real PDF.js + worker, Story Atlas source/replay/remove, citations, spoiler gate, scan warning, no uploaded data');await context.close();}}
  finally{await browser.close();await new Promise(r=>app.close(r));}}
 if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});module.exports={fixture};
