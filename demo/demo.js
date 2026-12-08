@@ -41,6 +41,33 @@
   let readerSize=100;
   let importToken=0;
   const MAX_EXTRACTED_CHARACTERS=8*1024*1024;
+
+  // Source-verified quotations with reader-supplied labels; not AI findings.
+  function atlasCard(e) {
+    const source={chapter:1,page:e.page,category:e.category,headline:e.label,
+      note:'Labeled by the reader, not verified as a story fact or interpreted by AI.',
+      quote:e.quote,status:'Reader note'};
+    return '<div class="atlas-entry">'+sourceCard(source,true)+
+      '<button type="button" class="atlas-remove" data-atlas-remove="'+esc(e.id)+
+      '" aria-label="Remove '+esc(e.label)+' from Story Atlas">Remove reader note ×</button></div>';
+  }
+  function renderAtlasCapture(page) {
+    return '<section class="atlas-capture" aria-labelledby="atlas-capture-heading">'+
+      '<div class="atlas-capture-head"><p class="tiny-label">YOUR SOURCE-LINKED RESEARCH</p>'+
+      '<h3 id="atlas-capture-heading">Save a passage to your Story Atlas</h3>'+
+      '<p>Label exactly what you read. The browser checks the quotation against this PDF page, but cannot verify your interpretation. Notes disappear when this tab is refreshed or the document is removed.</p></div>'+
+      '<form id="atlas-form" data-atlas-page="'+page+'">'+
+      '<div class="atlas-fields"><label for="atlas-category">File under</label>'+
+      '<select id="atlas-category" required><option value="Event">Event</option><option value="Place">Place</option><option value="Object">Object</option><option value="Relationship">Relationship</option></select>'+
+      '<label for="atlas-label">Your short label</label>'+
+      '<input id="atlas-label" type="text" maxlength="90" required placeholder="Example: Key found near the archive"></div>'+
+      '<label for="atlas-quote">Exact quotation from PDF page '+page+'</label>'+
+      '<textarea id="atlas-quote" rows="3" minlength="12" maxlength="420" required placeholder="Highlight text above and choose Use selection, or copy and paste an exact 12–420 character passage."></textarea>'+
+      '<div class="atlas-actions"><button type="button" class="button-outline" data-atlas-selection>Use highlighted passage</button>'+
+      '<button type="submit" class="button-primary">Save source-linked note →</button></div>'+
+      '<p id="atlas-status" class="atlas-status" role="status" aria-live="polite"></p></form></section>';
+  }
+
   function renderSidebar(){
     const s=story(), p=progress(), el=qs('#sidebar-book-panel'); if(!el)return;
     el.innerHTML=`<label for="sidebar-story">Selected title</label><select id="sidebar-story">${stories.map(b=>`<option value="${esc(b.id)}" ${b.id===s.id?'selected':''}>${esc(b.title)}</option>`).join('')}</select><div class="sidebar-selected"><span>${s.local?'YOUR PRIVATE DOCUMENT':'CURATED DEMO GUIDE'}</span><strong>${esc(s.title)}</strong><small>${s.local?`${s.pages.length} original PDF pages`:`${s.chapters.length} sample chapters`}</small></div><label for="sidebar-position">Last ${s.local?'section':'chapter'} completed</label><select id="sidebar-position">${s.chapters.map((c,i)=>`<option value="${i+1}" ${i+1===p?'selected':''}>${s.local?'Section':'Chapter'} ${i+1}</option>`).join('')}</select><p class="sidebar-hint">Only source material through your selected reading point is available.</p><button type="button" class="sidebar-open" data-sidebar-read>Open my compendium →</button><button type="button" class="sidebar-secondary" data-sidebar-import>Upload a book (PDF or TXT) ↑</button>${s.local?`<button type="button" class="sidebar-secondary" data-remove-story="${esc(s.id)}">Remove this imported book ×</button>`:''}`;
@@ -50,7 +77,7 @@
     el.hidden=state.view==='library';
     if(el.hidden){el.innerHTML='';return;}
     const s=story(),p=progress();
-    el.innerHTML=readingTabs.map(([view,label])=>{const count=view==='people'?s.people.filter(x=>x.first<=p).length:
+    el.innerHTML=readingTabs.map(([view,label])=>{const count=s.local&&['events','places','objects','relationships'].includes(view)?(s.atlas||[]).filter(e=>e.page<=s.chapters[p-1].toPage&&e.category===({events:'Event',places:'Place',objects:'Object',relationships:'Relationship'}[view])).length:view==='people'?s.people.filter(x=>x.first<=p).length:
       view==='events'?s.evidence.filter(x=>x.category==='Event'&&x.chapter<=p).length:
       view==='objects'?s.evidence.filter(x=>x.category==='Object'&&x.chapter<=p).length:
       view==='places'?s.evidence.filter(x=>x.category==='Place'&&x.chapter<=p).length:
@@ -87,7 +114,7 @@
       <div class="import-actions"><input id="book-upload" type="file" accept=".pdf,.txt,application/pdf,text/plain" aria-label="Import a PDF or text document" hidden><button type="button" class="button-primary import-button" data-import-trigger ${state.importing?'disabled':''}>Import PDF or text <span aria-hidden="true">↗</span></button>${state.importing?'<button type="button" class="button-outline" data-cancel-import>Cancel import</button>':''}<span class="file-limit">Up to 40 MB · 800 PDF pages · Selectable text only</span></div>
       <p class="import-privacy">Your document is processed locally, stays in this browser tab, and disappears when you close or refresh it. Nothing gets sent to Aang, Korra, or an AI service.</p><div id="import-status" class="import-status" role="status" aria-live="polite">${esc(state.importMessage)}</div></div>
       <div class="import-preview" aria-label="Screenshot of the private Between the Lines reader"><div class="real-product-shot"><div class="shot-bar"><span class="shot-indicator"></span> INSIDE THE PRIVATE APPLICATION</div><img src="../assets/app-reader.webp" alt="Actual private Between the Lines reading room with chapter controls and source reference tabs" loading="lazy"><div class="shot-caption">The real reader, reimagined for the browser with local files</div></div></div></div>
-      ${local.length?`<div class="section-label"><span>YOUR PRIVATE DOCUMENTS</span><span>${local.length} OPEN IN THIS TAB</span></div><div class="imported-shelf">${local.map(b=>`<article class="imported-card"><div class="imported-cover" aria-hidden="true"><span>BTL</span><strong>${esc(b.title.slice(0,36))}</strong><small>PRIVATE PDF</small></div><div><p class="tiny-label">LOCALLY IMPORTED · ${b.pages.length} PAGES</p><h3>${esc(b.title)}</h3><p>Searchable text, an indexed reading place and source-linked name suggestions.</p><div class="imported-card-actions"><button type="button" class="button-primary" data-open-story="${esc(b.id)}">Continue reading <span aria-hidden="true">→</span></button><button type="button" class="button-outline" data-remove-story="${esc(b.id)}">Remove book ×</button></div></div></article>`).join('')}</div>`:''}
+      ${local.length?`<div class="section-label"><span>YOUR PRIVATE DOCUMENTS</span><span>${local.length} OPEN IN THIS TAB</span></div><div class="imported-shelf">${local.map(b=>`<article class="imported-card"><div class="imported-cover" aria-hidden="true"><span>BTL</span><strong>${esc(b.title.slice(0,36))}</strong><small>PRIVATE PDF</small></div><div><p class="tiny-label">LOCALLY IMPORTED · ${b.pages.length} PAGES</p><h3>${esc(b.title)}</h3><p>Searchable text, precise page citations, your own Story Atlas notes, and name suggestions for review.</p><div class="imported-card-actions"><button type="button" class="button-primary" data-open-story="${esc(b.id)}">Continue reading <span aria-hidden="true">→</span></button><button type="button" class="button-outline" data-remove-story="${esc(b.id)}">Remove book ×</button></div></div></article>`).join('')}</div>`:''}
       <div class="feature-pulse"><div><span class="feature-symbol">01</span><h3>A real document</h3><p>Use your own PDF rather than being stuck with two artificial sample stories.</p></div><div><span class="feature-symbol">02</span><h3>Your place, protected</h3><p>Keep later sections behind your chosen reading progress.</p></div><div><span class="feature-symbol">03</span><h3>Verify every claim</h3><p>Search exact passages and review suggestions instead of trusting invented facts.</p></div></div>
       <details class="sample-drawer"><summary>Prefer to explore without a PDF? <strong>Open sample stories</strong><span aria-hidden="true">＋</span></summary><div class="sample-list">${cards}</div><p class="sample-hint">The short original stories are optional. They demonstrate curated character and relationship examples; imported PDFs offer real-text reading and search without cloud AI.</p></details>
     </section>`;
@@ -95,7 +122,7 @@
   function storyPicker(){return `<div class="story-selector"><label for="story-pick">Reading</label><select id="story-pick">${stories.map(s=>`<option value="${s.id}" ${s.id===state.storyId?'selected':''}>${esc(s.title)}</option>`).join('')}</select></div>`;}
   function progressControls(){const s=story(),p=progress();return `<div class="chapter-progress-widget"><div class="chapter-progress-title"><span>LAST COMPLETED CHAPTER</span><strong>${fmtChapter(p)} <span>/ ${s.chapters.length}</span></strong></div><div class="chapter-buttons" role="group" aria-label="Set reading progress">${s.chapters.map((c,i)=>`<button type="button" class="chapter-button ${i+1===p?'current':''} ${i+1<p?'finished':''}" aria-label="Mark through chapter ${i+1}" aria-pressed="${p===i+1}" data-set-progress="${i+1}">${roman[i]}</button>`).join('')}</div><div class="progress-arrows"><button class="button-outline" data-set-progress="${p-1}" ${p===1?'disabled':''}>← Earlier point</button><button class="button-primary" data-set-progress="${p+1}" ${p===s.chapters.length?'disabled':''}>Finish next chapter →</button></div></div>`;}
   function renderStory(){const s=story(),p=progress();if(s.local)return renderImportedStory(s,p);return `<section aria-label="Story guide"><div class="reading-header"><div><p class="tiny-label">READING NOW / ${esc(s.genre)}</p><h2>${esc(s.title)}</h2><p>${esc(s.subtitle)}</p></div>${storyPicker()}</div>${progressControls()}<div class="section-label"><span>VERIFIED FROM THE SOURCE</span><span>CHAPTERS THROUGH ${roman[p-1]}</span></div><div class="chapter-feed">${s.chapters.map((c,i)=>i<p?`<article id="chapter-${i+1}" class="chapter-open"><div class="chapter-stamp"><span>${roman[i]}</span><small>READ</small></div><div class="chapter-copy"><p class="tiny-label">${fmtChapter(i+1)}</p><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p><div class="chapter-bottom">${s.evidence.filter(e=>e.chapter===i+1).length} source-linked observations · <button class="text-button" data-view-inline="evidence">See evidence →</button></div></div></article>`:`<article class="chapter-locked" aria-label="Chapter ${i+1} is unavailable"><div class="chapter-stamp"><span>${roman[i]}</span><small>LOCKED</small></div><div><span class="locked-heading">Chapter ${roman[i]}</span><p>This chapter’s title, text, characters and clues stay hidden.</p></div><span class="lock-badge" aria-hidden="true">✳</span></article>`).join('')}</div><div class="bottom-note">Only the chapters you choose to finish are used by the Characters, Relationships and Ask the source sections.</div></section>`;}
-  function sourceCard(e,mini=false){return `<article class="source-card ${mini?'source-mini':''}"><div class="source-card-top"><span class="tiny-label">${fmtChapter(e.chapter)} · ${esc(e.category)}</span><span class="status-chip ${e.status==='Reported by a character'?'reported':''}">${esc(e.status)}</span></div><h3>${esc(e.headline)}</h3><p>${esc(e.note)}</p><blockquote>${esc(e.quote)}</blockquote><button class="button-outline source-jump" ${e.page?`data-source-page="${e.page}"`:`data-source-chapter="${e.chapter}"`}>${e.page?`Open PDF page ${e.page} ↗`:'Read the original chapter ↗'}</button></article>`;}
+  function sourceCard(e,mini=false){return `<article class="source-card ${mini?'source-mini':''}"><div class="source-card-top"><span class="tiny-label">${e.page?`SOURCE PAGE ${e.page}`:fmtChapter(e.chapter)} · ${esc(e.category)}</span><span class="status-chip ${e.status==='Reported by a character'?'reported':''}">${esc(e.status)}</span></div><h3>${esc(e.headline)}</h3><p>${esc(e.note)}</p><blockquote>${esc(e.quote)}</blockquote><button class="button-outline source-jump" ${e.page?`data-source-page="${e.page}"`:`data-source-chapter="${e.chapter}"`}>${e.page?`Open PDF page ${e.page} ↗`:'Read the original chapter ↗'}</button></article>`;}
   function renderPeople(){const s=story(),p=progress();if(s.local)return renderImportedPeople(s,p);const visible=s.people.filter(c=>c.first<=p);const sel=visible.find(c=>c.id===state.person)||visible[0];state.person=sel?.id;
     return `<section aria-label="Characters"><div class="workspace-header"><div><p class="tiny-label">SOURCE FIRST / ${esc(s.title)}</p><h2>${visible.length} people in your completed chapters</h2><p>Descriptions never claim details from unopened chapters.</p></div>${storyPicker()}</div><div class="people-layout"><div class="people-list"><div class="section-label"><span>CHARACTER INDEX</span><span>${visible.length} RECORDS</span></div>${visible.map(c=>`<button type="button" class="person-row ${sel.id===c.id?'selected':''}" aria-pressed="${sel.id===c.id}" data-person="${c.id}"><span class="person-monogram">${esc(c.name.split(' ').map(x=>x[0]).join(''))}</span><span><strong>${esc(c.name)}</strong><small>First noted: ${fmtChapter(c.first)}</small></span><span aria-hidden="true">→</span></button>`).join('')}</div>
     <div class="person-detail"><p class="tiny-label">CHARACTER DOSSIER / EVIDENCE VISIBLE</p><h2>${esc(sel.name)}</h2><span class="character-role">${esc(sel.role)}</span><p class="character-description">${esc(sel.description)}</p><div class="section-label"><span>SOURCE-LINKED APPEARANCES</span><span>${s.evidence.filter(e=>e.chapter<=p&&e.people.includes(sel.id)).length} ENTRIES</span></div><div class="sources-stack">${s.evidence.filter(e=>e.chapter<=p&&e.people.includes(sel.id)).map(e=>sourceCard(e,true)).join('')||'<p class="empty-note">No source observations yet.</p>'}</div></div></div></section>`;}
@@ -113,16 +140,17 @@
     <div class="ask-layout"><div class="ask-left"><div class="ask-card"><div class="section-label"><span>ASK A QUESTION</span><span>THROUGH ${fmtChapter(p)}</span></div><form id="ask-form"><label for="question-input">What would you like to know?</label><textarea id="question-input" maxlength="350" rows="3" placeholder="For example: Who found the key?" required>${esc(state.query)}</textarea><button type="submit" class="button-primary">Find source evidence <span aria-hidden="true">→</span></button></form></div><div class="prompt-card"><p class="tiny-label">TRY THESE QUESTIONS</p>${qsample.map(q=>`<button data-question="${q.id}" class="prompt-button">${esc(q.prompt)}<span aria-hidden="true">↗</span></button>`).join('')}</div></div><div class="answer-pane" role="status" aria-live="polite" tabindex="-1">${answerHtml}</div></div><div class="section-label source-list-label"><span>ALL UNLOCKED SOURCE OBSERVATIONS</span><span>${s.evidence.filter(e=>e.chapter<=p).length} RECORDS</span></div><div class="evidence-list">${s.evidence.filter(e=>e.chapter<=p).map(e=>sourceCard(e,true)).join('')}</div></section>`;}
   function renderStoryCategory(view){
     const s=story(),p=progress(), kind={events:'Event',places:'Place',objects:'Object'}[view];
-    const matches=s.evidence.filter(e=>e.category===kind&&e.chapter<=p);
+    const matches=s.local?(s.atlas||[]).filter(e=>e.category===kind&&e.page<=s.chapters[p-1].toPage):s.evidence.filter(e=>e.category===kind&&e.chapter<=p);
     const label={events:'Events',places:'Places',objects:'Objects'}[view];
-    const intro=s.local?'Your actual PDF is indexed for reading and literal search, but this browser edition cannot reliably infer these story facts. No invented cards are displayed.':`Documented ${label.toLowerCase()} from your unlocked chapters, with direct source links.`;
-    return `<section class="evidence-category"><div class="workspace-header"><div><p class="tiny-label">THE READING ROOM / ${label.toUpperCase()}</p><h2>${label} in your story.</h2><p>${esc(intro)}</p></div>${storyPicker()}</div><div class="category-toolbar"><span>${matches.length} ${s.local?'verified browser discoveries':'sourced observations'}</span><button type="button" class="button-outline" data-view-inline="evidence">Search passages ↗</button></div>${matches.length?`<div class="evidence-list">${matches.map(e=>sourceCard(e)).join('')}</div>`:`<div class="empty-state"><div aria-hidden="true">✧</div><h3>No verified ${label.toLowerCase()} yet.</h3><p>${s.local?'Try searching a distinctive place, event or object name in the original pages. Search matches are never passed off as verified story facts.':'Advance your reading position to reveal more, or browse the source observations.'}</p><button type="button" class="button-primary" data-view-inline="evidence">Explore source passages →</button></div>`}</section>`;
+    const intro=s.local?'Your own labels on exact passages from unlocked PDF pages. These are reader notes, not verified story facts or AI conclusions.':`Documented ${label.toLowerCase()} from your unlocked chapters, with direct source links.`;
+    return `<section class="evidence-category"><div class="workspace-header"><div><p class="tiny-label">THE READING ROOM / ${label.toUpperCase()}</p><h2>${label} in your story.</h2><p>${esc(intro)}</p></div>${storyPicker()}</div><div class="category-toolbar"><span>${matches.length} ${s.local?'reader-labeled passages':'sourced observations'}</span><button type="button" class="button-outline" data-view-inline="evidence">Search passages ↗</button></div>${matches.length?`<div class="evidence-list">${matches.map(e=>s.local?atlasCard(e):sourceCard(e)).join('')}</div>`:`<div class="empty-state"><div aria-hidden="true">✧</div><h3>No verified ${label.toLowerCase()} yet.</h3><p>${s.local?'Open your imported document, highlight a relevant passage, and save it under this category. Notes are not verified facts.':'Advance your reading position to reveal more, or browse the source observations.'}</p><button type="button" class="button-primary" data-view-inline="${s.local?'story':'evidence'}">${s.local?'Read and label a passage →':'Explore source passages →'}</button></div>`}</section>`;
   }
   function renderRecap(){
     const s=story(),p=progress();
     const evidence=s.evidence.filter(e=>e.chapter<=p);
     const cards=s.local?`<article class="recap-chapter"><span class="tiny-label">YOUR SOURCE · PAGE ${s.chapters[p-1].fromPage}</span><h3>${esc(s.chapters[p-1].title)}</h3><p>${esc((s.chapters[p-1].text||'').slice(0,560))}${s.chapters[p-1].text.length>560?'…':''}</p><button class="button-outline" data-view-inline="story">Read the original document →</button></article>`:evidence.slice(-5).reverse().map(e=>`<article class="recap-chapter"><span class="tiny-label">${fmtChapter(e.chapter)} · ${esc(e.status)}</span><h3>${esc(e.headline)}</h3><p>${esc(e.note)}</p><blockquote>${esc(e.quote)}</blockquote><button class="button-outline" data-source-chapter="${e.chapter}">View source →</button></article>`).join('');
-    return `<section class="recap-section"><div class="workspace-header"><div><p class="tiny-label">YOUR STORY, SO FAR</p><h2>At your stopping point.</h2><p>${s.local?'The excerpt below is copied from your own PDF, not rewritten or analyzed by AI.':'A chronological set of authored, source-linked observations, not an AI-generated recap.'}</p></div>${storyPicker()}</div><div class="recap-status"><strong>${esc(s.title)}</strong><span>${p} / ${s.chapters.length} ${s.local?'sections':'chapters'} unlocked</span></div><div class="recap-grid">${cards}</div></section>`;
+    const atlasRecap=s.local?(s.atlas||[]).filter(e=>e.page<=s.chapters[p-1].toPage).slice(-4).reverse().map(atlasCard).join(''):'';
+    return `<section class="recap-section"><div class="workspace-header"><div><p class="tiny-label">YOUR STORY, SO FAR</p><h2>At your stopping point.</h2><p>${s.local?'The excerpt below is copied from your own PDF, not rewritten or analyzed by AI.':'A chronological set of authored, source-linked observations, not an AI-generated recap.'}</p></div>${storyPicker()}</div><div class="recap-status"><strong>${esc(s.title)}</strong><span>${p} / ${s.chapters.length} ${s.local?'sections':'chapters'} unlocked</span></div><div class="recap-grid">${cards}${atlasRecap}</div></section>`;
   }
   function renderImportedStory(s,p) {
     const section=s.chapters[p-1], length=s.chapters.length;
@@ -136,7 +164,8 @@
       <div class="import-reader-progress"><span>YOUR SPOILER BOUNDARY</span><strong>Through PDF page ${unlocked} of ${s.pages.length}</strong><div class="import-progress-track"><span style="width:${Math.round(unlocked/s.pages.length*100)}%"></span></div></div>
       <form id="page-jump-form" class="page-jump-form"><label for="page-jump-input">Go to a source PDF page</label><input id="page-jump-input" type="number" min="1" max="${unlocked}" step="1" value="${pageNumber}" required><button type="submit" class="button-outline">Go to page →</button><small>Only pages 1–${unlocked} are unlocked</small></form>
       <article class="source-reading-page" tabindex="-1"><div class="source-reading-header"><div><p class="tiny-label">ORIGINAL PDF PAGE ${pageNumber} / ${s.pages.length}</p><h3>Page ${pageNumber}</h3></div><span>${text?'SOURCE TEXT':'IMAGE OR EMPTY PAGE'}</span></div><div class="source-reading-text">${text?esc(text):'<p>No selectable text was found on this page. The browser preview does not include OCR for scanned pages.</p>'}</div><p class="source-reading-caption">Extracted text may lose complex layouts. Page citations refer to the uploaded file, not an AI-generated summary.</p></article>
-      <div class="reader-next-actions"><button type="button" class="button-outline" data-go-page="${pageNumber-1}" ${pageNumber===1?'disabled':''}>← Previous page</button><button type="button" class="button-outline" data-view-inline="evidence">Search source ↗</button><button type="button" class="button-primary" data-go-page="${pageNumber+1}" ${pageNumber===unlocked?'disabled':''}>Next page →</button></div>
+      ${renderAtlasCapture(pageNumber)}
+       <div class="reader-next-actions"><button type="button" class="button-outline" data-go-page="${pageNumber-1}" ${pageNumber===1?'disabled':''}>← Previous page</button><button type="button" class="button-outline" data-view-inline="evidence">Search source ↗</button><button type="button" class="button-primary" data-go-page="${pageNumber+1}" ${pageNumber===unlocked?'disabled':''}>Next page →</button></div>
     </section>`;
   }
   function renderImportedPeople(s,p) {
@@ -144,7 +173,13 @@
     return `<section class="imported-analysis"><div class="workspace-header"><div><p class="tiny-label">REVIEW BEFORE TRUSTING</p><h2>Name suggestions, not invented biographies.</h2><p>These candidates come only from explicit family-language patterns in the uploaded text. They are not verified character identities.</p></div>${storyPicker()}</div><div class="review-note"><strong>${visible.length} name suggestion${visible.length===1?'':'s'} in your unlocked pages</strong><p>There is no cloud AI and no automatic identity merging. The original source wording appears below for you to judge.</p></div>${visible.length?`<div class="evidence-list">${s.evidence.filter(e=>e.chapter<=p).map(e=>sourceCard(e,true)).join('')}</div>`:`<div class="empty-state"><h3>No high-confidence suggestions yet.</h3><p>That's preferable to treating words like “So” or “Probably” as people. The source reader and passage search still work.</p></div>`}</section>`;
   }
   function renderImportedRelationships(s,p) {
-    return `<section class="imported-analysis"><div class="workspace-header"><div><p class="tiny-label">EVIDENCE BEFORE INTERPRETATION</p><h2>Relationships need context.</h2><p>Your PDF is available for exploration. The browser demo does not generate unverified relationship graphs.</p></div>${storyPicker()}</div><div class="relationship-explainer"><span aria-hidden="true">◎</span><p><strong>Why is this intentionally conservative?</strong> The full application uses dedicated evidence checks and local AI. A lightweight browser parser cannot reliably distinguish a real relationship from a rumor or narrator's imagination.</p></div><button type="button" class="button-primary" data-view-inline="evidence">Search relationship passages ↗</button></section>`;
+    const entries=(s.atlas||[]).filter(e=>e.category==='Relationship'&&e.page<=s.chapters[p-1].toPage);
+    return '<section class="imported-analysis"><div class="workspace-header"><div><p class="tiny-label">READER-LABELED SOURCE PASSAGES</p>'+
+      '<h2>Connections worth revisiting.</h2><p>These are your notes, never inferred relationships or validated claims. Every item links to the original PDF page.</p></div>'+
+      storyPicker()+'</div><div class="relationship-explainer"><span aria-hidden="true">◎</span><p><strong>Keep interpretations separate from evidence.</strong> A conversation or rumor does not establish a relationship. You decide what to label; this browser does not infer it.</p></div>'+
+      (entries.length?'<div class="evidence-list">'+entries.map(atlasCard).join('')+'</div>':
+        '<div class="empty-state"><h3>No reader-labeled connections yet.</h3><p>Open an unlocked page and save an exact quotation under Relationships.</p></div>')+
+      '<button type="button" class="button-primary" data-view-inline="story">Read and label a passage →</button></section>';
   }
   function renderImportedEvidence(s,p) {
     const previous=state.answer;
@@ -246,9 +281,53 @@
     for(const s of stories)state.progress[s.id]=1;state.storyId=stories[0].id;state.activePage=1;state.person=null;state.answer=null;state.query='';state.importMessage='All imports cleared from this tab.';setTheme('amethyst');persist();navigate('library',true);toast('Demo reset and imported documents cleared');
   });
   qs('#view-content').addEventListener('change',ev=>{if(ev.target.id==='story-pick')openStory(ev.target.value);if(ev.target.id==='local-section')changeProgress(Number(ev.target.value));if(ev.target.id==='book-upload')importDocument(ev.target.files?.[0]);});
-  qs('#view-content').addEventListener('submit',ev=>{if(ev.target.id==='page-jump-form'){ev.preventDefault();const n=Number(qs('#page-jump-input')?.value);if(Number.isInteger(n))goToPage(n);return;}if(ev.target.id!=='ask-form')return;ev.preventDefault();const input=qs('#question-input');if(input)answerQuestion(input.value.trim());});
+  qs('#view-content').addEventListener('submit',ev=>{if(ev.target.id==='atlas-form'){
+      ev.preventDefault();
+      const s=story(),p=progress();
+      try {
+        if(!window.BTL_STORY_ATLAS)throw Error('Story Atlas could not be loaded. Reload this page and retry.');
+        window.BTL_STORY_ATLAS.add(s,p,{
+          page:Number(ev.target.dataset.atlasPage),
+          category:qs('#atlas-category')?.value,
+          label:qs('#atlas-label')?.value,
+          quote:qs('#atlas-quote')?.value
+        });
+        render();toast('Source-linked note saved in this tab');
+      } catch(err) {
+        const status=qs('#atlas-status');
+        if(status)status.textContent=String(err.message||err);
+      }
+      return;
+    }
+    if(ev.target.id==='page-jump-form'){ev.preventDefault();const n=Number(qs('#page-jump-input')?.value);if(Number.isInteger(n))goToPage(n);return;}if(ev.target.id!=='ask-form')return;ev.preventDefault();const input=qs('#question-input');if(input)answerQuestion(input.value.trim());});
   qs('#view-content').addEventListener('click',ev=>{
     const btn=ev.target.closest('button');if(!btn)return;
+    if(btn.dataset.atlasRemove){
+      if(window.confirm('Remove this reader note from the current document?')){
+        window.BTL_STORY_ATLAS?.remove(story(),btn.dataset.atlasRemove);
+        render();toast('Reader note removed');
+      }
+      return;
+    }
+    if(btn.hasAttribute?.('data-atlas-selection')){
+      const selected=window.getSelection?.();
+      const region=qs('.source-reading-text');
+      const status=qs('#atlas-status');
+      if(!selected||!region?.contains?.(selected.anchorNode)||!region?.contains?.(selected.focusNode)){
+        if(status)status.textContent='Select text from the source page above first.';
+        return;
+      }
+      const quote=selected.toString().trim();
+      const field=qs('#atlas-quote');
+      if(quote.length<12||quote.length>420){
+        if(status)status.textContent='Highlight a passage of 12–420 characters.';
+      }else if(field){
+        field.value=quote;
+        if(status)status.textContent='Passage copied into the form; add a category and label.';
+        field.focus();
+      }
+      return;
+    }
     if(btn.hasAttribute?.('data-import-trigger')){qs('#book-upload')?.click();return;}
     if(btn.hasAttribute?.('data-cancel-import')){importToken++;state.importing=false;state.importMessage='Import cancelled. No document was saved.';render();return;}
     if(btn.dataset.removeStory){removeImported(btn.dataset.removeStory);return;}

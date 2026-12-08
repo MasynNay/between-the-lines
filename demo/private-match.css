@@ -180,3 +180,24 @@ body{background:radial-gradient(ellipse at 80% -20%,color-mix(in srgb,var(--acce
 .source-reading-text{white-space:pre-wrap;overflow-wrap:anywhere}
 #view-content button:disabled{filter:none!important;cursor:not-allowed}
 @media(max-width:620px){.page-jump-form small{flex-basis:100%}.reader-next-actions{display:flex;flex-wrap:wrap;gap:8px}.reader-next-actions>button{flex:1 1 135px}}
+
+
+/* Story Atlas: intentionally compact, source-first reader annotation UI. */
+.atlas-capture{margin:22px 0;border:1px solid var(--line-strong);background:var(--panel);border-radius:14px;padding:clamp(16px,3vw,26px);color:var(--ink)}
+.atlas-capture-head{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.atlas-capture-head h3{font:normal clamp(1.3rem,2.1vw,1.85rem)/1.2 Georgia,serif;margin:6px 0 10px}
+.atlas-capture-head p:last-child{color:var(--muted);font-size:.8rem;line-height:1.65;max-width:720px;margin:0}
+.atlas-capture form{display:grid;gap:9px}
+.atlas-capture label{font-size:.8rem;font-weight:750;color:var(--ink)}
+.atlas-fields{display:grid;grid-template-columns: minmax(90px,120px) minmax(0,1fr);gap:10px 14px;align-items:center}
+.atlas-fields label:first-child{grid-column:1}
+.atlas-capture input,.atlas-capture select,.atlas-capture textarea{min-width:0;max-width:100%;width:100%;min-height:42px;border:1px solid var(--line-strong);border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;padding:10px 12px}
+.atlas-capture textarea{resize:vertical;min-height:100px;line-height:1.55}
+.atlas-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:7px}
+.atlas-actions button{min-height:42px}
+.atlas-status{color:var(--muted);font-size:.75rem;min-height:1em;margin:3px 0 0}
+.atlas-entry{min-width:0;margin:0 0 16px}
+.atlas-entry .source-card{margin-bottom:0}
+.atlas-remove{padding:8px 4px;background:transparent;border:0;color:var(--muted);font-size:.76rem;text-decoration:underline;text-underline-offset:3px}
+.atlas-remove:hover,.atlas-remove:focus-visible{color:var(--ink)}
+@media(max-width:600px){.atlas-fields{grid-template-columns:1fr}.atlas-capture{padding:15px}.atlas-actions button{flex:1 1 145px}}
