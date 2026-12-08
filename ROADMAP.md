@@ -339,3 +339,26 @@ The **public browser demonstration** is a static GitHub Pages site with local-in
 - The homepage has a **dark-first theme** and a story-evidence illustration in its opening, instead of a large rectangular product screenshot; genuine private-app screenshots remain in the feature tour.
 - The local application is **not publicly deployed or connected** to this website. Deep Ollama accuracy is still unverified independently.
 - Suggested next task: **P0 — finish real-device/accessibility checks**, then complete **P1 — a genuine 32+ question human-reviewed local Ollama benchmark** and verify the missing real-parser integration. The public demo remains a browser-based preview, not the complete local application.
+
+## C140 public browser Story Atlas — implementation and release validation (December 7, 2026)
+
+This milestone targets the **public static reading room** only, since the private Node/Docker/Ollama application source is intentionally not in this repository.
+
+- [x] Let readers capture a 12–420-character exact quotation from an **already unlocked** PDF/TXT source page and tag it as Event, Place, Object or Relationship. Reject invented quotes, invalid source pages, excess length, duplicate category+page+quote and unsupported categories.
+- [x] Display reader annotations in their respective tabs, with their original page, user-supplied label, quote, and a citation that navigates back to the text. Keep these notes clearly distinct from verified narrative facts and authored sample observations.
+- [x] Rewind a reading point without exposing later-page notes; reveal them again if the reader unlocks that section. Removing an annotation, importing/removing a document, or resetting a demo does not write private content to localStorage or any network endpoint.
+- [x] Add standalone synthetic regression tests for quote provenance, spoiler boundaries, deletion, HTML injection, source navigation, and tab-only privacy; register in existing PR and Pages validation workflows.
+- [ ] Require successful GitHub Actions CI, genuine PDF.js Chromium smoke, manual keyboard/mobile/assistive-tech audit, and production-site confirmation before claiming C140 broadly released.
+- [ ] This public UI milestone **does not complete** private source-entity extraction, Ollama comprehension, true character relationships or a private installer.
+
+### Forward roadmap — differentiated features, prioritized by value and evidence quality
+
+1. **P0 — Prove the private build.** Install the real locked `parse5` version and execute all 20 withheld integration cases; run the 32+ question evaluation with local Ollama and *independent* blind reviewers; verify actual Docker-volume restore and a stopped, reversible version-to-version upgrade. No general accuracy percentage or production-ready claim before external validation.
+2. **P1 — Evidence-backed Story Atlas for the private app.** Connect events, places, objects, and characters into one inspectable chronological view where each assertion carries source offsets, chapter/page, and a status of direct narration, attributed testimony, disputed, or not established. Clicking always opens the source, and unlocked progress is an enforceable boundary on retrieval and rendering.
+3. **P1 — Reader corrections and disagreement review.** Add a claim ledger showing what the model suggested, the supporting original passage, the reader's correction, and unresolved conflicting accounts. Never allow a reader annotation to silently rewrite provenance or count as an independently verified truth.
+4. **P2 — Version-safe personal annotations.** Offer local persistence and encrypted backup *only in the private full application*; handle duplicate books, re-imported editions, changed pagination, and quote re-anchoring via exact provenance checks. Withhold a misplaced citation instead of silently attaching it to another scene.
+5. **P2 — Adaptation crosswalk.** For books and TV adaptations, allow opt-in linking of chapter/episode events where source material actually supports the mapping, with separate spoiler boundaries for each medium and clear labels for speculation versus demonstrated correspondence.
+6. **P3 — Reader orientation and exploration.** Add a non-spoilery “Since your last visit” panel, source-aware relationship timelines, searchable locations/objects, and accessible timeline/graph alternatives that remain usable without a GPU or cloud service.
+7. **P3 — Trust and performance dashboard.** On-device reproducible import/search timings, accessibility audit results, unanswerable-question refusal rates, citation-verification failures, and independent benchmark disagreement; opt-in diagnostics with no user-book uploads.
+
+**Acceptance rules for every future milestone:** Preserve the existing full-app visual identity, no copyrighted private books or credentials in this public repository, no invented biographical facts or ungrounded character links, no spoiler regressions, no remote inference dependency, and no unsafe data overwrite. A passing synthetic test is evidence of a bounded behavior, **not** of full-book comprehension.
