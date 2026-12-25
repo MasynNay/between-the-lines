@@ -1,13 +1,23 @@
 # Between the Lines — Product Roadmap
 
-**Last reviewed:** November 18, 2026 (C139 private / C122 public)  
+**Last reviewed:** December 24, 2026 (C251 private / C252 public)  
 **Public site:** https://btl.masynnay.com  
 **Public source:** https://github.com/MasynNay/between-the-lines  
-**Private app checkpoint:** C139 private complete-source checkpoint with conservative explicit named-speaker multi-quote evidence screening in actual imported-book Q&A. No public installer, independently reviewed model accuracy or certified live upgrade.
+**Private app checkpoint:** C251 adds saved comparisons and revision history for private reader accounts. No public installer, independently reviewed model accuracy or certified live upgrade.
 
 ## The two editions
 
 The **public browser demonstration** is a static GitHub Pages site with local-in-browser PDF/TXT import, basic extraction and passage search, ten themes, and sample evidence. It does **not** run Ollama, retain a server library, accept accounts, or connect to Aang or Korra. The full **private local application** supports a persistent library, book and TV research, more advanced import and source evidence, and optional Ollama analysis. Neither edition should promise perfect literary understanding.
+
+## C252 • What changed as you read?
+
+The public reading room now pairs exact passages, lets readers record and revise an interpretation, and shows earlier and later judgments in Recap. Opening either passage highlights its original position, including repeated wording. The Last Crossing demonstrates the full flow without a file. Rewinding also hides notes written at a later section about earlier passages.
+
+### Next reading room experiments
+
+1. **Follow one clue.** Group comparisons by the same original occurrence and step through the appearances in reading order. Mark overlapping passages so that several labels do not count as independent evidence.
+2. **Whose account is this?** Give readers optional speaker and witness labels with links back to the line of dialogue. Keep the event, the report and the reader's inference distinct. Test with contradictory testimony and anonymous dialogue.
+3. **Book club mode.** Preview questions at a chosen stopping point. Omit excerpts, file names and later revision counts by default. Test the preview for spoilers before offering a deliberate copy action.
 
 ## Next milestones (in recommended order)
 

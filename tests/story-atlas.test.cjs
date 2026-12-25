@@ -67,7 +67,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   els['#view-content'].listeners.change({target:{id:'book-upload',files:[file]}});
   await tick();await tick();
   assert.match(output(),/Save a passage to your Story Atlas/);
-  assert.match(output(),/ORIGINAL PDF PAGE 1/);
+  assert.match(output(),/ORIGINAL TEXT PAGE 1/);
   assert.doesNotMatch(output(),/Mara described a meeting/);
   // No future-page text can be saved on a page 1 form.
   els['#atlas-category'].value='Event';
@@ -85,14 +85,14 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.match(output(),/pearl compass/i);
   assert.match(output(),/&lt;img src=x onerror=alert\(1\)&gt;/,'user label must be escaped');
   assert.doesNotMatch(output(),/<img src=x onerror/);
-  assert.match(output(),/Open PDF page 1/);
+  assert.match(output(),/Open Text page 1/);
   assert.match(output(),/READER NOTE/i);
   const store=local.get('btl.public.demo.v1');
   assert.ok(!store.includes(exactFirst),'private quotations must not enter persistent browser storage');
   assert.ok(!store.includes('Compass'),'user annotation labels must not persist');
   navto('story');
   click({setProgress:'2'});
-  assert.match(output(),/ORIGINAL PDF PAGE 2/);
+  assert.match(output(),/ORIGINAL TEXT PAGE 2/);
   els['#atlas-category'].value='Relationship';
   els['#atlas-label'].value='An attributed meeting';
   els['#atlas-quote'].value=exactSecond;
@@ -100,7 +100,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   navto('relationships');
   assert.match(output(),/An attributed meeting/);
   click({sourcePage:'2'});
-  assert.match(output(),/ORIGINAL PDF PAGE 2/);
+  assert.match(output(),/ORIGINAL TEXT PAGE 2/);
   click({setProgress:'1'});
   navto('relationships');assert.doesNotMatch(output(),/An attributed meeting/);
   navto('story');click({setProgress:'2'});navto('relationships');
@@ -111,5 +111,73 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   els['#reset-demo'].listeners.click();
   assert.ok(!output().includes('Atlas private'));
   assert.ok(!local.get('btl.public.demo.v1').includes(exactFirst));
+  click({case:'crossing'});
+  assert.match(output(),/The Last Crossing/);
+  assert.match(output(),/Was the lamp lit/);
+  assert.doesNotMatch(output(),/brass tag|eleven fifty-five/);
+  click({setProgress:'3'});
+  assert.match(output(),/brass tag/);
+  const form={dataset:{comparisonForm:'1',revision:'1'},elements:{
+    title:{value:'<img onerror=bad>'},note:{value:'<script>FINAL_NOTE</script>'},judgment:{value:'distinct'}
+  }};
+  els['#view-content'].listeners.submit({target:form,preventDefault(){}});
+  assert.match(output(),/Revision history \(2\)/);
+  assert.match(output(),/&lt;script&gt;FINAL_NOTE/);
+  assert.doesNotMatch(output(),/<img onerror|<script>/);
+  navto('recap');assert.match(output(),/Accounts conflict/);assert.match(output(),/Different events/);
+  click({setProgress:'2'});
+  for(const v of ['compare','recap','events','story']){
+    navto(v);assert.doesNotMatch(output(),/FINAL_NOTE|brass tag|eleven fifty-five|Different events<\/strong>/);
+  }
+  navto('compare');assert.match(output(),/Revision history \(1\)/);
+  click({setProgress:'1'});assert.doesNotMatch(output(),/postcard from the ferryman|Was the lamp lit/i);
+  assert.doesNotMatch(JSON.stringify([...local]),/FINAL_NOTE|case-crossing|local-|brass tag/);
+  els['#reset-demo'].listeners.click();assert.doesNotMatch(output(),/Resume the case/);
+  console.log('PASS: interactive mystery, note escaping, journal, rewind and no local persistence');
   console.log('PASS: Story Atlas pure validation, integration, citation navigation, spoiler rewind, XSS escaping, memory-only notes, removal and reset');
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
+// C252. Verify identical text at different offsets and the reading point
+// where an interpretation was made, independent of the cited page.
+{
+  const phrase='The signal went dark at the pier.';
+  const repeated='🌊 '+phrase+' Near the bend, once more: '+phrase;
+  const doc=engine.build('Signal',[repeated,page2,page1]);
+  const capture={page:1,category:'Event',label:'Signal',quote:phrase};
+  assert.throws(()=>atlas.add(doc,1,capture),/Highlight/);
+  assert.throws(()=>atlas.add(doc,1,{...capture,start:2}),/occurrence/);
+  const a=atlas.add(doc,1,{...capture,start:repeated.indexOf(phrase)});
+  const b=atlas.add(doc,1,{...capture,start:repeated.lastIndexOf(phrase)});
+  const future=atlas.add(doc,3,{...capture,start:a.start,category:'Object',label:'SECRET LABEL'});
+  assert.equal(atlas.visible(doc,1).length,2);
+  const input={first:a.id,second:b.id,title:'What happened?',judgment:'unclear',note:'First impression'};
+  for(const invalid of [{second:a.id},{second:future.id},{note:'x'.repeat(801)},{judgment:'constructor'},{title:' '}])
+    assert.throws(()=>atlas.save(doc,1,{...input,...invalid}));
+  const id=atlas.save(doc,1,input);
+  assert.throws(()=>atlas.save(doc,1,{...input,first:b.id,second:a.id}),/already/);
+  assert.equal(atlas.comparisons(doc,1)[0].sources[1].start,repeated.lastIndexOf(phrase));
+  atlas.remove(doc,a.id);
+  assert.equal(atlas.comparisons(doc,1).length,1);
+  atlas.revise(doc,2,id,1,{...input,judgment:'conflict',note:'Second impression'});
+  atlas.revise(doc,3,id,2,{...input,judgment:'distinct',note:'PRIVATE ENDING'});
+  atlas.revise(doc,3,id,3,{...input,judgment:'distinct',note:'PRIVATE REFINEMENT'});
+  assert.equal(atlas.changes(doc,3,1)[0].updates,3);
+  assert.equal(atlas.changes(doc,3,1)[0].before.note,'First impression');
+  assert.equal(atlas.changes(doc,3,2)[0].before.note,'Second impression');
+  assert.equal(atlas.changes(doc,1,0)[0].before,undefined);
+  assert.throws(()=>atlas.changes(doc,1,1));
+  assert.throws(()=>atlas.comparisons(doc,4));
+  assert.doesNotMatch(JSON.stringify(atlas.changes(doc,2,1)),/PRIVATE/);
+  assert.doesNotMatch(JSON.stringify(atlas.comparisons(doc,1)),/Second|PRIVATE/);
+  for(const payload of [input,{remove:true,confirm:true}])
+    assert.throws(()=>atlas.revise(doc,1,id,1,payload),/latest/);
+  assert.throws(()=>atlas.revise(doc,3,id,3,input),/latest/);
+  assert.throws(()=>atlas.revise(doc,3,id,4,{remove:true}),/Confirm/);
+  doc.pages[0].text=repeated.slice(1);
+  assert.equal(atlas.comparisons(doc,3).length,0);
+  doc.pages[0].text=repeated;
+  atlas.revise(doc,3,id,4,{remove:true,confirm:true});
+  assert.equal(atlas.comparisons(doc,3).length,0);
+  assert.equal(atlas.comparisons(book,2).length,0);
+  console.log('PASS: repeated offsets, independent sources, rewind, stale edits, interval history and deletion');
+}
