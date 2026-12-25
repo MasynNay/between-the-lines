@@ -64,6 +64,22 @@ async function run(){
  await page.locator('#local-section').selectOption('2');
  await page.locator('#workspace-tabs [data-guide-view="events"]').click();
  assert.match(await page.locator('.atlas-entry').innerText(),/Harbor map testimony/);
+ // Compare real PDF quotations, reopen the exact phrase and rewind.
+ const tab=name=>page.locator('#workspace-tabs [data-guide-view="'+name+'"]').click();
+ await tab('compare');
+ const create=page.locator('form[data-comparison-form="0"]');
+ await create.locator('[name=title]').fill('Two pieces of evidence');
+ await create.locator('[name=note]').fill('Personal deduction');
+ await create.locator('button[type=submit]').click();
+ await page.locator('[data-pair] [data-exact-source="1"]').click();
+ assert.equal(await page.locator('.source-reading-text mark').innerText(),'Mara wrote lanternword on the harbor map.');
+ await tab('compare');
+ await page.locator('.pair-actions [data-set-progress="1"]').click();
+ assert.equal(await page.locator('[data-pair]').count(),0);
+ assert.doesNotMatch(await page.locator('#view-content').innerText(),/Personal deduction|lanternword/);
+ await page.locator('.pair-actions [data-set-progress="2"]').click();
+ assert.equal(await page.locator('[data-pair]').count(),1);
+ await tab('events');
  page.on('dialog',dialog=>dialog.accept());
  await page.locator('.atlas-entry [data-atlas-remove]').click();
  assert.equal(await page.locator('.atlas-entry').count(),0,'deleted note must disappear');
@@ -71,8 +87,28 @@ async function run(){
  await page.locator('#view-content [data-remove-story]').first().click();assert.match(await page.locator('#import-status').innerText(),/removed from this tab/);
  await page.locator('#book-upload').setInputFiles({name:'Empty_Scan.pdf',mimeType:'application/pdf',buffer:fixture(true)});
  await page.waitForFunction(()=>document.querySelector('#import-status')?.textContent?.includes('no selectable text'),null,{timeout:30000});
+ await page.locator('[data-case]').click();
+ const desk=page.locator('.pair-desk');
+ assert.doesNotMatch(await desk.innerText(),/brass tag/);
+ await desk.locator('.case-lead button').click();
+ assert.match(await desk.innerText(),/brass tag/);
+ await desk.locator('.pair-edit summary').click();
+ await desk.locator('.pair-edit select').selectOption('distinct');
+ await desk.locator('.pair-edit textarea').fill('Private revision');
+ await desk.locator('.pair-edit [type=submit]').click();
+ await tab('recap');
+ const journal=page.locator('#change-journal');
+ assert.match(await journal.innerText(),/Private revision/);
+ await journal.locator('[data-review-pair]').click();
+ await page.locator('#pair-filter').fill('unrelated phrase');
+ assert.equal(await page.locator('[data-pair]:visible').count(),0);
+ await page.locator('#pair-filter').fill('');
+ await desk.locator('.pair-actions [data-set-progress="2"]').click();
+ assert.doesNotMatch(await desk.innerText(),/Private revision|brass tag/);
+ assert.equal(await desk.locator('[data-pair]').getAttribute('data-revision'),'1');
+ assert.ok(!/Private revision|Personal deduction|case-crossing/.test(await page.evaluate(()=>JSON.stringify(localStorage))));
  assert.deepEqual(external,[],'Unexpected network activity');assert.deepEqual(errors,[],'Browser JS errors');
  const saved=await page.evaluate(()=>JSON.stringify(localStorage));assert.ok(!saved.includes('lanternword')&&!saved.includes('Copper key reader note')&&!saved.includes('Harbor map testimony'),'private source text or reader labels persisted');
- console.log('PASS '+width+'px: real PDF.js + worker, Story Atlas source/replay/remove, citations, spoiler gate, scan warning, no uploaded data');await context.close();}}
+ console.log('PASS '+width+'px: real PDF.js + worker, Story Atlas comparisons, exact marks, revision journal and rewind, citations, spoiler gate, scan warning, no uploaded data');await context.close();}}
  finally{await browser.close();await new Promise(r=>app.close(r));}}
 if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});module.exports={fixture};

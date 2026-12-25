@@ -10,7 +10,20 @@ The public GitHub Pages demo is **not** the same as the local application. It ha
 
 **Availability:** the complete local installer is still a private development build. This public demo repository does not distribute the private source, app database, bundled install ZIP, or Ollama models. A public installable release should follow further security and independent model-accuracy review. Details are prominently presented on the website under **Full local app**, **Compare editions**, and **Getting started**.
 
+## Compare passages in the reading room
+
+[Open The Last Crossing](https://btl.masynnay.com/demo/#case) to try an original three-page harbor mystery. Two witness statements are already paired. Reveal the last clue, revise the interpretation and open Recap to see how your reading changed. Rewind to section two to see the first judgment again.
+
+For your own document, highlight a passage in Overview and use **Use highlighted passage**. Give it a label and save it to Story Atlas. Repeat for a second passage. In **Compare**, choose both labels, check the highlighted wording, and save your interpretation. **Recap** compares any earlier section with your current position. The app checks the location of each quote. You decide what the evidence means.
+
+Comparisons and notes exist in this tab only. Refreshing, resetting the demo or removing the document clears them. See [privacy details](PRIVACY_AND_DEMO.md).
+
 ## Current engineering checkpoints
+
+- **C252 public reading room.** Exact passage comparisons, editable interpretations, a searchable journal, section comparisons and an interactive case. Tests exercise repeated wording, later labels on earlier pages, rewind, and revision conflicts.
+- **C251 private local edition.** Saved comparisons and account-scoped history are available in the separate development build. Its 1,969 offline tests exclude 20 real parser cases. Real model accuracy, recovery and deployment still need validation.
+
+## Earlier engineering checkpoints
 
 - **Public browser Story Atlas (C140 candidate):** Visitors can build **reader-labeled** Events, Places, Objects, and Relationships from exact quotations in unlocked PDF/TXT pages. Notes link back to original source pages, disappear behind the spoiler boundary if reading progress is rewound, and can be removed individually. The browser verifies exact quotation provenance, **not whether a user's interpretation is true**. Notes remain in the current tab's memory and are never persisted or uploaded. The full private app and model have not been changed by this public-demo feature.
 
