@@ -28,6 +28,12 @@ async function run(){
  const origin='http://127.0.0.1:'+app.address().port;
  try{for(const width of [1440,390]){const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage(),external=[],errors=[];
  page.on('request',r=>{if(!r.url().startsWith(origin+'/')||r.method()!=='GET')external.push(r.url());});page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto(origin+'/demo/?v=c253#trail');
+ assert.equal(await page.locator('.clue-row').count(),2,'direct trail link should open the sample at section two');
+ await page.locator('.clue-desk [data-set-progress="3"]').click();
+ assert.equal(await page.locator('.clue-row').count(),3);
+ await page.locator('.clue-desk [data-set-progress="2"]').click();
+ assert.equal(await page.locator('.clue-row').count(),2);
  await page.goto(origin+'/demo/');await page.locator('#book-upload').setInputFiles({name:'Original_Fixture.pdf',mimeType:'application/pdf',buffer:fixture()});
  await page.locator('.source-reading-page').waitFor({timeout:30000}).catch(async e=>{throw Error('PDF import: '+await page.locator('#import-status').innerText()+' '+e);});
  assert.match(await page.locator('.source-reading-text').innerText(),/copper key/);assert.doesNotMatch(await page.locator('.source-reading-text').innerText(),/lanternword/);
