@@ -12,13 +12,13 @@ The public GitHub Pages demo is **not** the same as the local application. It ha
 
 ## Trace a clue
 
-[Open the Clue trail](https://btl.masynnay.com/demo/#trail) and reveal the final clue. Filter by **Used more than once** to see the questions linked to the postcard. Choose **Read in context** to open its highlighted location. **Compare from here** starts a new pairing using the current passage.
+[Open the Clue trail](https://btl.masynnay.com/demo/?v=c253#trail) and reveal the final clue. Filter by **Used more than once** to see the questions linked to the postcard. Choose **Read in context** to open its highlighted location. **Compare from here** starts a new pairing using the current passage.
 
 On your own PDF or text file, save quotes in Story Atlas first. The trail shows those quotes in page order. Multiple labels on the same selection share a single entry. A warning identifies partially overlapping selections. These are textual relationships. A reader still has to decide whether two statements come from independent witnesses.
 
 ## Compare passages in the reading room
 
-[Open The Last Crossing](https://btl.masynnay.com/demo/#case) to try an original three-page harbor mystery. Two witness statements are already paired. Reveal the last clue, revise the interpretation and open Recap to see how your reading changed. Rewind to section two to see the first judgment again.
+[Open The Last Crossing](https://btl.masynnay.com/demo/?v=c253#case) to try an original three-page harbor mystery. Two witness statements are already paired. Reveal the last clue, revise the interpretation and open Recap to see how your reading changed. Rewind to section two to see the first judgment again.
 
 For your own document, highlight a passage in Overview and use **Use highlighted passage**. Give it a label and save it to Story Atlas. Repeat for a second passage. In **Compare**, choose both labels, check the highlighted wording, and save your interpretation. **Recap** compares any earlier section with your current position. The app checks the location of each quote. You decide what the evidence means.
 
