@@ -24,6 +24,7 @@
     events:['THE STORY FILE','Events, with evidence.','See documented developments through your reading point.'],
     places:['THE STORY FILE','Places in context.','Find locations mentioned in passages you have reached.'],
     objects:['THE STORY FILE','Objects and clues.','Follow objects from the actual source without invented significance.'],
+    trail:['STORY ATLAS','Follow a clue.','See which questions lead back to the same words.'],
     compare:['READER INVESTIGATIONS','Read the clues together.','Compare exact passages and track how your interpretation changes.'],
     recap:['YOUR READING CHECKPOINT','Your story so far.','A source-based reading checkpoint, not an AI-generated plot summary.']
   };
@@ -37,7 +38,7 @@
   function sectionLabel(n){return story().local?`SECTION ${n}`:fmtChapter(n);}
   function setTheme(t){if(!themes.has(t)) return; state.theme=t;document.documentElement.dataset.theme=t; qs('#theme-select').value=t;persist();const options=qs('#theme-options');if(options)for(const b of qsa('[data-theme-choice]',options))b.setAttribute('aria-pressed',b.dataset.themeChoice===t?'true':'false');}
   function openStory(id){if(!stories.some(s=>s.id===id))return;state.storyId=id;state.query='';state.person=null;state.answer=null;state.highlight=null;state.activePage=1;persist();navigate('story');}
-  function navigate(v,focusTitle=false){if(!viewTitles[v]||(v==='compare'&&!story().local))return;state.view=v;state.highlight=null;render();if(focusTitle){qs('#page-title').focus();}}
+  function navigate(v,focusTitle=false){if(!viewTitles[v]||(['compare','trail'].includes(v)&&(!story().local||!atlas)))return;state.view=v;state.highlight=null;render();if(focusTitle){qs('#page-title').focus();}}
   function changeProgress(n){const s=story();if(!Number.isInteger(n)||n<1||n>s.chapters.length)return;state.progress[s.id]=n; state.query='';state.answer=null;state.localExpanded=false;if(s.local)state.activePage=s.chapters[n-1].fromPage;persist();render();}
   function goToPage(n){const s=story();if(!s.local||!Number.isInteger(n))return;const max=s.chapters[progress()-1].toPage;if(n<1||n>max){toast(`Only pages 1–${max} are available through your stopping point.`);return;}state.activePage=n;navigate('story');const page=qs('.source-reading-page');if(page){page.focus({preventScroll:true});page.scrollIntoView({block:'start',behavior:'auto'});}}
   function removeImported(id){const index=stories.findIndex(x=>x.id===id&&x.local);if(index===-1)return;const removed=stories.splice(index,1)[0];delete state.progress[id];if(state.storyId===id){state.storyId=stories[0].id;state.activePage=1;}state.person=null;state.answer=null;state.query='';state.importMessage=`${removed.title} removed from this tab. The file is not saved on a server.`;persist();navigate('library');toast('Imported document cleared from this tab');}
@@ -52,6 +53,7 @@
       note:'Labeled by the reader, not verified as a story fact or interpreted by AI.',
       quote:e.quote,status:'Reader note'};
     return '<div class="atlas-entry">'+sourceCard(source,true)+
+      '<button type="button" class="clue-follow" data-follow-note="'+esc(e.id)+'">Follow this clue →</button> '+
       '<button type="button" class="atlas-remove" data-atlas-remove="'+esc(e.id)+
       '" aria-label="Remove '+esc(e.label)+' from Story Atlas">Remove reader note ×</button></div>';
   }
@@ -74,7 +76,7 @@
 
   function renderSidebar(){
     const s=story(), p=progress(), el=qs('#sidebar-book-panel'); if(!el)return;
-    el.innerHTML=`<label for="sidebar-story">Selected title</label><select id="sidebar-story">${stories.map(b=>`<option value="${esc(b.id)}" ${b.id===s.id?'selected':''}>${esc(b.title)}</option>`).join('')}</select><div class="sidebar-selected"><span>${s.caseStudy?'SAMPLE MYSTERY':s.local?'YOUR PRIVATE DOCUMENT':'CURATED DEMO GUIDE'}</span><strong>${esc(s.title)}</strong><small>${s.local?`${s.pages.length} ${sourceType()} pages`:`${s.chapters.length} sample chapters`}</small></div><label for="sidebar-position">Last ${s.local?'section':'chapter'} completed</label><select id="sidebar-position">${s.chapters.map((c,i)=>`<option value="${i+1}" ${i+1===p?'selected':''}>${s.local?'Section':'Chapter'} ${i+1}</option>`).join('')}</select><p class="sidebar-hint">Only source material through your selected reading point is available.</p><button type="button" class="sidebar-open" data-sidebar-read>Open my compendium →</button><button type="button" class="sidebar-secondary" data-sidebar-import>Upload a book (PDF or TXT) ↑</button>${s.local?`<button type="button" class="sidebar-secondary" data-remove-story="${esc(s.id)}">Remove this imported book ×</button>`:''}`;
+    el.innerHTML=`<label for="sidebar-story">Selected title</label><select id="sidebar-story">${stories.map(b=>`<option value="${esc(b.id)}" ${b.id===s.id?'selected':''}>${esc(b.title)}</option>`).join('')}</select><div class="sidebar-selected"><span>${s.caseStudy?'SAMPLE MYSTERY':s.local?'YOUR PRIVATE DOCUMENT':'CURATED DEMO GUIDE'}</span><strong>${esc(s.title)}</strong><small>${s.local?`${s.pages.length} ${sourceType()} pages`:`${s.chapters.length} sample chapters`}</small></div><label for="sidebar-position">Last ${s.local?'section':'chapter'} completed</label><select id="sidebar-position">${s.chapters.map((c,i)=>`<option value="${i+1}" ${i+1===p?'selected':''}>${s.local?'Section':'Chapter'} ${i+1}</option>`).join('')}</select><p class="sidebar-hint">Only source material through your selected reading point is available.</p><button type="button" class="sidebar-open" data-sidebar-read>Open my compendium →</button><button type="button" class="sidebar-secondary" data-sidebar-import>Upload a book (PDF or TXT) ↑</button>${s.local?`<button type="button" class="sidebar-secondary" data-remove-story="${esc(s.id)}">${s.caseStudy?'Close sample':'Remove this imported book'} ×</button>`:''}`;
   }
   const atlas=window.BTL_STORY_ATLAS;
   const notes=(book,p)=>atlas?.visible(book,p)||[];
@@ -93,6 +95,8 @@
       const a=atlas.add(book,1,{page:1,category:'Event',label:'Harbor log',quote:pages[0].split('“')[1].slice(0,-1)});
       const b=atlas.add(book,2,{page:2,category:'Event',label:'Postcard',quote:pages[1].split('“')[1].slice(0,-1)});
       atlas.save(book,2,{first:a.id,second:b.id,title:'Was the lamp lit at midnight?',judgment:'conflict',note:'The log and the postcard put the same lamp in two different states.'});
+      const c=atlas.add(book,3,{page:3,category:'Object',label:'Brass clock tag',quote:pages[2].split('“')[1].split('”')[0]});
+      atlas.save(book,3,{first:b.id,second:c.id,title:'Which clock did the ferryman use?',judgment:'unclear',note:'The postcard gives a time without naming a clock.'});
       stories.unshift(book);state.progress[book.id]=2;
     }
     openStory(book.id);navigate('compare',true);
@@ -101,7 +105,7 @@
     const text=s.pages[a.page-1].text,end=a.start+a.quote.length;
     return `<article class="pair-source"><span class="tiny-label">SOURCE ${i?'B':'A'} · PAGE ${a.page}</span>
       <blockquote>${a.start>74?'…':''}${esc(text.slice(Math.max(0,a.start-74),a.start))}<mark>${esc(a.quote)}</mark>${esc(text.slice(end,end+74))}${end+74<text.length?'…':''}</blockquote>
-      ${link?`<button type="button" class="button-outline" data-exact-source="${i}" aria-label="Read source ${i?'B':'A'} on page ${a.page}">Read page ${a.page} ↗</button>`:''}</article>`;
+      ${link?`<button type="button" class="button-outline" data-exact-source="${i}" aria-label="Read source ${i?'B':'A'} on page ${a.page}">Read page ${a.page} ↗</button><button type="button" class="clue-follow" data-follow-source="${i}">Follow source ${i?'B':'A'} →</button>`:''}</article>`;
   }
   function comparisonForm(pair,available){
     const current=pair?.judgment||'unclear';
@@ -136,21 +140,107 @@
   }
   function renderComparisons(s,p){
     const available=notes(s,p),pairs=atlas.comparisons(s,p);
+    const shared=s.caseStudy&&p===3&&atlas.trail(s,p).find(n=>n.page===2&&n.links.length>1);
     return `<section class="pair-desk">
       <div class="workspace-header"><div><p class="tiny-label">${esc(s.title)} · THROUGH SECTION ${p}</p><h2>Compare passages</h2>
       <p>Save two passages in Story Atlas to read them together. Interpretations stay in this tab until you refresh or remove the book.</p></div>${storyPicker()}</div>
       ${s.caseStudy?`<aside class="case-lead"><div><span class="tiny-label">ORIGINAL MYSTERY · FICTIONAL READER NOTES</span>
-        <h3>The Last Crossing</h3><p>${p===1?'The log is your first clue. Unlock the postcard for a second account.':p===2?'Two witnesses disagree. Read both accounts below, then open the last clue.':'Read the clue, then revise the interpretation below. Open Recap to see what changed.'}</p>
+        <h3>The Last Crossing</h3><p>${p===1?'The log is your first clue. Unlock the postcard for a second account.':p===2?'Two witnesses disagree. Read both accounts below, then open the last clue.':shared?'The postcard now connects two questions. Follow it, then revise your interpretation.':'Read the last clue and revisit your interpretation.'}</p>
         ${p===3?`<blockquote>${esc(s.pages[2].text)}</blockquote>`:''}</div>
-        ${p<3?`<button class="button-primary" data-set-progress="${p+1}">${p===1?'Read both accounts':'Reveal final clue'} →</button>`:'<button class="button-outline" data-view-inline="recap">View recap →</button>'}</aside>`:''}
-      <div class="pair-actions"><button class="button-outline" data-view-inline="story">Read &amp; collect passages</button>
+        ${p<3?`<button class="button-primary" data-set-progress="${p+1}">${p===1?'Read both accounts':'Reveal final clue'} →</button>`:shared?`<button class="button-primary" data-open-trace="${shared.id}">Follow the postcard →</button>`:'<button class="button-outline" data-view-inline="recap">View recap →</button>'}</aside>`:''}
+      <div class="pair-actions"><button class="button-outline" data-view-inline="trail">Clue trail →</button><button class="button-outline" data-view-inline="story">Read &amp; collect passages</button>
         ${p>1?`<button class="button-outline" data-set-progress="${p-1}">← Rewind one section</button>`:''}
         ${p<s.chapters.length&&!s.caseStudy?`<button class="button-outline" data-set-progress="${p+1}">Next section →</button>`:''}</div>
       ${available.length>=2?`<details class="pair-card" ${pairs.length?'':'open'}><summary>New comparison · ${available.length} available passages</summary>${comparisonForm(null,available)}</details>`:
         '<p>In Overview, highlight text and choose “Use highlighted passage”. Give it a label and save. Repeat for another passage.</p>'}
       ${pairs.length?`<label class="pair-filter">Find a comparison<input type="search" id="pair-filter" placeholder="Title, note, quote or interpretation"></label>
       <p role="status" id="pair-count">${pairs.length} saved</p>`:''}
-      ${pairs.map(pair=>pairCard(s,pair)).join('')}</section>`;
+      ${pairs.sort((a,b)=>a.id-b.id).map(pair=>pairCard(s,pair)).join('')}</section>`;
+  }
+  // No saved state for the trail. IDs are offsets within this document only.
+  const clueName=node=>node.labels[0]?.label||'Passage on page '+node.page;
+  function trailRows(filtered,selected){
+    if(!filtered.length)return '<p>No passages match. Try another filter or search term.</p>';
+    return filtered.map(a=>`<button type="button" class="clue-row" data-trace="${a.id}" aria-current="${a===selected}">
+        <small>p. ${a.page} · ${a.links.length===1?'1 comparison':a.links.length+' comparisons'}${a.overlaps.length?' · Overlap':''}</small>
+        <strong>${esc(clueName(a))}</strong><span>${esc(a.quote)}</span></button>`).join('');
+  }
+  function trailDetail(nodes,selected){
+    if(!selected)return '';
+    const a=selected,where=nodes.indexOf(a),byId=new Map(nodes.map(n=>[n.id,n]));
+    
+    const canPair=a.labels.length&&nodes.some(other=>other!==a&&other.labels.length);
+    const related=a.links.map(link=>{
+      const b=byId.get(link.other);
+      return `<li><small>Section ${link.section} · ${atlas.judgments[link.judgment]}</small>
+      <button type="button" class="clue-relation" data-review-pair="${link.id}">${esc(link.title)} ↗</button>
+      <button type="button" class="clue-follow" data-trace="${b.id}">Follow to p. ${b.page} · ${esc(clueName(b))} →</button></li>`;
+    }).join('');
+    return `<div class="pair-kicker"><span class="tiny-label">PAGE ${a.page} · PASSAGE ${where+1} OF ${nodes.length}</span></div>
+      <h3>${esc(clueName(a))}</h3>
+      <div class="clue-tags">${a.labels.map(label=>`<span>${esc(label.category)} · ${esc(label.label)}</span>`).join('')||'<span>Kept by a comparison</span>'}</div>
+      <blockquote>${esc(a.quote)}</blockquote>
+      <div class="pair-actions"><button class="button-primary" data-read-clue="${a.id}">Read in context ↗</button>
+        ${canPair?`<button class="button-outline" data-use-clue="${a.id}">Compare from here</button>`:''}</div>
+      ${a.overlaps.length?`<aside class="clue-overlap"><strong>Shared wording on this page</strong><p>These selections cover some of the same text. Count that wording only once.</p>
+        ${a.overlaps.map(id=>`<button class="clue-follow" data-trace="${id}">${esc(clueName(byId.get(id)))} →</button>`).join('')}</aside>`:''}
+      <h4>Comparisons using this passage</h4>
+      ${a.links.length>1?'<p>Each comparison below uses this same passage. Reusing a quote adds no new witness.</p>':''}
+      ${related?'<ul>'+related+'</ul>':'<p>No saved comparisons use this passage yet.</p>'}
+      <div class="pair-actions"><button type="button" class="button-outline" data-trail-index="1">Back to list ↑</button></div>`;
+  }
+  function renderTrail(book,p){
+    const nodes=atlas.trail(book,p);
+    const count=nodes.filter(n=>n.links.length>1).length;
+    const overlaps=nodes.filter(n=>n.overlaps.length).length;
+    return `<section class="clue-desk">
+      <div class="workspace-header"><div><p class="tiny-label">${esc(book.title)} · THROUGH SECTION ${p}</p>
+      <h2>Clue trail</h2><p>Follow the same passage through different interpretations. Quotes appear in reading order.</p></div>${storyPicker()}</div>
+      <div class="pair-actions">
+       ${p>1?`<button class="button-outline" data-set-progress="${p-1}">← Rewind one section</button>`:''}
+       ${p<book.chapters.length?`<button class="button-outline" data-set-progress="${p+1}">${book.caseStudy&&p===2?'Reveal final clue':'Next section'} →</button>`:''}
+       <button class="button-outline" data-view-inline="story">Collect passages</button></div>
+      ${nodes.length?`<div class="clue-tools">
+       <label class="pair-filter">Search clues<input id="clue-search" type="search" placeholder="Quote, label or question" autocomplete="off"></label>
+       <label class="pair-filter">Show<select id="clue-mode"><option value="all">All passages (${nodes.length})</option>
+       <option value="shared">Used more than once (${count})</option><option value="overlap">Overlapping passages (${overlaps})</option>
+       <option value="unused">No comparisons yet</option></select></label></div>
+       <div class="clue-columns"><div class="clue-index"><p role="status" id="clue-count">${nodes.length} of ${nodes.length} passages</p>
+       <div id="clue-rows">${trailRows(nodes,nodes[0])}</div></div>
+       <article tabindex="-1" id="clue-detail" class="pair-card">${trailDetail(nodes,nodes[0])}</article></div>`:
+       '<div class="case-lead"><p>Save a quotation in Story Atlas from Overview. Its exact position and all your connections will appear here.</p></div>'}</section>`;
+  }
+  function selectClue(id){
+    const nodes=atlas.trail(story(),progress());
+    const mode=qs('#clue-mode'),search=qs('#clue-search');
+    if(!mode||!search)return;
+    let rows=atlas.trailFilter(nodes,mode.value,search.value);
+    const selected=id?nodes.find(n=>n.id===id):rows[0];
+    if(id&&!selected)return;
+    if(id&&!rows.includes(selected)){
+      rows=nodes;mode.value='all';search.value='';
+    }
+    qs('#clue-count').textContent=rows.length+' of '+nodes.length+' passages';
+    const detail=qs('#clue-detail');
+    detail.hidden=!selected;
+    detail.innerHTML=trailDetail(nodes,selected);
+    qs('#clue-rows').innerHTML=trailRows(rows,selected);
+    if(id){detail.focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
+  }
+  function useClue(node){
+    const other=atlas.trail(story(),progress()).filter(b=>b.id!==node.id&&b.labels.length);
+    const partner=other.find(b=>!node.links.some(link=>link.other===b.id))||other[0];
+    if(!node.labels.length||!partner)return;
+    navigate('compare');
+    const form=qs('[data-comparison-form="0"]');
+    form.closest('details').open=true;
+    form.elements.first.value=node.labels[0].id;
+    form.elements.second.value=partner.labels[0].id;
+    refreshPreview(form);
+    form.elements.first.focus({preventScroll:true});form.scrollIntoView({block:'start'});
+  }
+  function refreshPreview(form){
+    qs('[data-preview]',form).innerHTML=pickedSources(form).map((a,i)=>quotePreview(story(),a,i,false)).join('');
   }
   function focusPair(id){
     const card=qs('[data-pair="'+id+'"]');
@@ -161,6 +251,7 @@
     return ['first','second'].map(k=>available.find(a=>a.id===form.elements[k].value));
   }
   qs('#view-content').addEventListener('input',ev=>{
+    if(ev.target.id==='clue-search'){selectClue();return;}
     if(ev.target.id==='atlas-quote'){delete ev.target.dataset.selected;delete ev.target.dataset.start;}
     if(ev.target.id!=='pair-filter')return;
     const q=ev.target.value.toLowerCase().trim();
@@ -180,10 +271,13 @@
     }catch(err){qs('.pair-message',form).textContent=err.message;}
   }
   function openExact(btn){
-    const s=story(),card=btn.closest('[data-pair]'),form=btn.closest('form');
-    const sources=card?atlas.comparisons(s,progress()).find(r=>r.id===Number(card.dataset.pair))?.sources:pickedSources(form);
+    const s=story(),card=btn.closest('[data-pair]');
+    const sources=atlas.comparisons(s,progress()).find(r=>r.id===Number(card.dataset.pair))?.sources;
     const a=sources?.[Number(btn.dataset.exactSource)];
     if(!a)return;
+    readOccurrence(s,a);
+  }
+  function readOccurrence(s,a){
     goToPage(a.page);
     const text=s.pages[a.page-1].text;
     const region=qs('.source-reading-text');
@@ -195,7 +289,7 @@
     el.hidden=state.view==='library';
     if(el.hidden){el.innerHTML='';return;}
     const s=story(),p=progress();
-    const tabs=readingTabs.slice();if(s.local&&atlas)tabs.splice(1,0,['compare','Compare']);
+    const tabs=readingTabs.slice();if(s.local&&atlas)tabs.splice(1,0,['compare','Compare'],['trail','Clue trail']);
     el.innerHTML=tabs.map(([view,label])=>{const count=s.local&&['events','places','objects','relationships'].includes(view)?notes(s,p).filter(e=>e.category===({events:'Event',places:'Place',objects:'Object',relationships:'Relationship'}[view])).length:view==='people'?s.people.filter(x=>x.first<=p).length:
       view==='events'?s.evidence.filter(x=>x.category==='Event'&&x.chapter<=p).length:
       view==='objects'?s.evidence.filter(x=>x.category==='Object'&&x.chapter<=p).length:
@@ -215,12 +309,13 @@
       btn.classList.toggle('active',selected);
       if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
     }
+    const upgrade=qs('.demo-upgrade');if(upgrade)upgrade.hidden=state.view!=='library';
     renderSidebar();renderGuideTabs();
     qs('#view-content').innerHTML=(
       state.view==='library' ? renderLibrary() : state.view==='story' ? renderStory() :
       state.view==='people' ? renderPeople() : state.view==='relationships' ? renderRelationships() :
       state.view==='events'||state.view==='places'||state.view==='objects' ? renderStoryCategory(state.view) :
-      state.view==='compare' ? renderComparisons(s,p) : state.view==='recap' ? renderRecap() : renderEvidence()
+      state.view==='trail' ? renderTrail(s,p) : state.view==='compare' ? renderComparisons(s,p) : state.view==='recap' ? renderRecap() : renderEvidence()
     );
     if(state.view==='story'&&state.highlight){const node=qs(`#chapter-${state.highlight}`);if(node){node.classList.add('focused-source');node.scrollIntoView({block:'nearest',behavior:'auto'});}}
   }
@@ -285,7 +380,7 @@
       <form id="page-jump-form" class="page-jump-form"><label for="page-jump-input">Go to a source ${sourceType()} page</label><input id="page-jump-input" type="number" min="1" max="${unlocked}" step="1" value="${pageNumber}" required><button type="submit" class="button-outline">Go to page →</button><small>Only pages 1–${unlocked} are unlocked</small></form>
       <article class="source-reading-page" tabindex="-1"><div class="source-reading-header"><div><p class="tiny-label">ORIGINAL ${sourceType().toUpperCase()} PAGE ${pageNumber} / ${s.pages.length}</p><h3>Page ${pageNumber}</h3></div><span>${text?'SOURCE TEXT':'IMAGE OR EMPTY PAGE'}</span></div><div class="source-reading-text">${text?esc(text):'<p>No selectable text was found on this page. The browser preview does not include OCR for scanned pages.</p>'}</div><p class="source-reading-caption">Extracted text may lose complex layouts. ${s.format==='Text'?'Text pages are numbered in blocks of up to 6,500 characters.':s.caseStudy?'This fictional example stays in this tab.':'Page citations refer to the uploaded file.'}</p></article>
       ${renderAtlasCapture(pageNumber)}
-      <div class="pair-actions"><button class="button-outline" data-view-inline="compare">Compare saved passages (${notes(s,p).length}) →</button></div>
+      <div class="pair-actions"><button class="button-outline" data-view-inline="trail">Browse clues</button><button class="button-outline" data-view-inline="compare">Compare saved passages (${notes(s,p).length}) →</button></div>
        <div class="reader-next-actions"><button type="button" class="button-outline" data-go-page="${pageNumber-1}" ${pageNumber===1?'disabled':''}>← Previous page</button><button type="button" class="button-outline" data-view-inline="evidence">Search source ↗</button><button type="button" class="button-primary" data-go-page="${pageNumber+1}" ${pageNumber===unlocked?'disabled':''}>Next page →</button></div>
     </section>`;
   }
@@ -401,12 +496,13 @@
     importToken++;state.importing=false;for(let i=stories.length-1;i>=0;i--)if(stories[i].local){delete state.progress[stories[i].id];stories.splice(i,1);}
     for(const s of stories)state.progress[s.id]=1;state.storyId=stories[0].id;state.activePage=1;state.person=null;state.answer=null;state.query='';state.importMessage='All imports cleared from this tab.';setTheme('amethyst');persist();navigate('library',true);toast('Demo reset and imported documents cleared');
   });
-  qs('#view-content').addEventListener('change',ev=>{if(ev.target.id==='compare-since'){
+  qs('#view-content').addEventListener('change',ev=>{if(ev.target.id==='clue-mode'){selectClue();return;}
+    if(ev.target.id==='compare-since'){
       qs('#change-journal').innerHTML=recapChanges(story(),progress(),Number(ev.target.value));qs('#compare-since').focus();return;
     }
     const form=ev.target.form;
     if(form?.dataset?.comparisonForm==='0'&&['first','second'].includes(ev.target.name)){
-      qs('[data-preview]',form).innerHTML=pickedSources(form).map((a,i)=>quotePreview(story(),a,i,false)).join('');return;
+      refreshPreview(form);return;
     }
     if(ev.target.id==='story-pick')openStory(ev.target.value);if(ev.target.id==='local-section')changeProgress(Number(ev.target.value));if(ev.target.id==='book-upload')importDocument(ev.target.files?.[0]);});
   qs('#view-content').addEventListener('submit',ev=>{if(ev.target.dataset?.comparisonForm){ev.preventDefault();saveComparison(ev.target);return;}
@@ -432,6 +528,26 @@
     if(ev.target.id==='page-jump-form'){ev.preventDefault();const n=Number(qs('#page-jump-input')?.value);if(Number.isInteger(n))goToPage(n);return;}if(ev.target.id!=='ask-form')return;ev.preventDefault();const input=qs('#question-input');if(input)answerQuestion(input.value.trim());});
   qs('#view-content').addEventListener('click',ev=>{
     const btn=ev.target.closest('button');if(!btn)return;
+    const {trace,readClue,followNote,followSource,useClue:use,trailIndex}=btn.dataset;
+    if(btn.dataset.openTrace){navigate('trail');selectClue(btn.dataset.openTrace);return;}
+    if(trailIndex){(qs('.clue-row[aria-current="true"]')||qs('#clue-search'))?.focus();return;}
+    if(trace){selectClue(trace);return;}
+    if(readClue||use||followNote||followSource){
+      const pairId=followSource?Number(btn.closest('[data-pair]').dataset.pair):0;
+      const a=atlas.trail(story(),progress()).find(n=>
+        followNote?n.labels.some(l=>l.id===followNote):followSource?
+          n.links.some(l=>l.id===pairId&&l.side===Number(followSource)):n.id===(readClue||use));
+      if(!a)return;
+      if(use)useClue(a);
+      else if(readClue){
+        readOccurrence(story(),a);
+        const back=document.createElement('button');
+        back.type='button';back.className='button-outline';back.dataset.openTrace=a.id;
+        back.textContent='← Return to this clue';qs('.source-reading-page').append(back);
+      }
+      else {navigate('trail');selectClue(a.id);}
+      return;
+    }
     if(btn.dataset.case){openCase();return;}
     if(btn.dataset.reviewPair){navigate('compare');focusPair(Number(btn.dataset.reviewPair));return;}
     if(btn.dataset.exactSource){openExact(btn);return;}
@@ -493,4 +609,5 @@
   qs('#page-title').setAttribute('tabindex','-1');
   setTheme(state.theme);render();
   if(window.location?.hash==='#case')openCase();
+  if(window.location?.hash==='#trail'){openCase();navigate('trail',true);}
 })();

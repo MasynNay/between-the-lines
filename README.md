@@ -10,6 +10,12 @@ The public GitHub Pages demo is **not** the same as the local application. It ha
 
 **Availability:** the complete local installer is still a private development build. This public demo repository does not distribute the private source, app database, bundled install ZIP, or Ollama models. A public installable release should follow further security and independent model-accuracy review. Details are prominently presented on the website under **Full local app**, **Compare editions**, and **Getting started**.
 
+## Trace a clue
+
+[Open the Clue trail](https://btl.masynnay.com/demo/#trail) and reveal the final clue. Filter by **Used more than once** to see the questions linked to the postcard. Choose **Read in context** to open its highlighted location. **Compare from here** starts a new pairing using the current passage.
+
+On your own PDF or text file, save quotes in Story Atlas first. The trail shows those quotes in page order. Multiple labels on the same selection share a single entry. A warning identifies partially overlapping selections. These are textual relationships. A reader still has to decide whether two statements come from independent witnesses.
+
 ## Compare passages in the reading room
 
 [Open The Last Crossing](https://btl.masynnay.com/demo/#case) to try an original three-page harbor mystery. Two witness statements are already paired. Reveal the last clue, revise the interpretation and open Recap to see how your reading changed. Rewind to section two to see the first judgment again.
@@ -19,6 +25,8 @@ For your own document, highlight a passage in Overview and use **Use highlighted
 Comparisons and notes exist in this tab only. Refreshing, resetting the demo or removing the document clears them. See [privacy details](PRIVACY_AND_DEMO.md).
 
 ## Current engineering checkpoints
+
+- **C253 public reading room.** The clue index, search, quote overlap checks and comparison links use only passages available through the current section. The sample case now links two questions through the same witness statement.
 
 - **C252 public reading room.** Exact passage comparisons, editable interpretations, a searchable journal, section comparisons and an interactive case. Tests exercise repeated wording, later labels on earlier pages, rewind, and revision conflicts.
 - **C251 private local edition.** Saved comparisons and account-scoped history are available in the separate development build. Its 1,969 offline tests exclude 20 real parser cases. Real model accuracy, recovery and deployment still need validation.

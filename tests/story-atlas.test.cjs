@@ -117,6 +117,11 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.doesNotMatch(output(),/brass tag|eleven fifty-five/);
   click({setProgress:'3'});
   assert.match(output(),/brass tag/);
+  navto('trail');
+  assert.match(output(),/Used more than once .1./);
+  assert.match(output(),/Brass clock tag/);
+  assert.match(output(),/3 of 3 passages/);
+  navto('compare');
   const form={dataset:{comparisonForm:'1',revision:'1'},elements:{
     title:{value:'<img onerror=bad>'},note:{value:'<script>FINAL_NOTE</script>'},judgment:{value:'distinct'}
   }};
@@ -126,9 +131,11 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.doesNotMatch(output(),/<img onerror|<script>/);
   navto('recap');assert.match(output(),/Accounts conflict/);assert.match(output(),/Different events/);
   click({setProgress:'2'});
-  for(const v of ['compare','recap','events','story']){
-    navto(v);assert.doesNotMatch(output(),/FINAL_NOTE|brass tag|eleven fifty-five|Different events<\/strong>/);
+  for(const v of ['compare','trail','recap','events','story']){
+    navto(v);assert.doesNotMatch(output(),/FINAL_NOTE|brass tag|Brass clock tag|Which clock|eleven fifty-five|Different events<\/strong>/);
   }
+  navto('trail');assert.match(output(),/Used more than once .0./);
+  assert.match(output(),/2 of 2 passages/);
   navto('compare');assert.match(output(),/Revision history \(1\)/);
   click({setProgress:'1'});assert.doesNotMatch(output(),/postcard from the ferryman|Was the lamp lit/i);
   assert.doesNotMatch(JSON.stringify([...local]),/FINAL_NOTE|case-crossing|local-|brass tag/);
@@ -180,4 +187,54 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(atlas.comparisons(doc,3).length,0);
   assert.equal(atlas.comparisons(book,2).length,0);
   console.log('PASS: repeated offsets, independent sources, rewind, stale edits, interval history and deletion');
+}
+
+// One occurrence can be labeled more than once. A partial overlap matters,
+// but it is neither another link nor an exact match.
+{
+  const a='A bronze compass pointed north.';
+  const b='Another inscription appeared at dawn.';
+  const c='A bell began to ring on the quay.';
+  const doc=engine.build('Fiction',[a+b+c,a+' A later account changed the story.']);
+  const add=(quote,label,section=1,page=1,category='Place')=>
+    atlas.add(doc,section,{page,category,quote,label});
+  const first=add(a,'North quay');
+  const second=add(b,'Inscription');
+  const third=add(c,'Bell');
+  add(a.slice(3),'Compass',1,1,'Object');
+  const copy=add(a,'Second label',1,1,'Object');
+  const future=add(a,'HIDDEN NOTE',2,1,'Relationship');
+  const echo=add(a,'Another telling',2,2);
+  const connect=(x,y,title,through=1)=>atlas.save(doc,through,{first:x.id,second:y.id,title,judgment:'unclear',note:''});
+  const pair=connect(first,third,'Bell sighting');
+  connect(second,copy,'A tide report');
+  connect(future,echo,'HIDDEN QUESTION',2);
+  let nodes=atlas.trail(doc,1);
+  assert.equal(nodes.length,4);
+  assert.equal(nodes[0].labels.length,2);
+  assert.equal(nodes[0].links.length,2);
+  assert.equal(nodes[0].links.filter(l=>l.side===1).length,1);
+  assert.equal(nodes[0].overlaps.length,1);
+  assert.equal(nodes[1].overlaps[0],nodes[0].id);
+  assert.equal(nodes[2].overlaps.length,0,'adjacent spans have no shared word');
+  assert.equal(atlas.trailFilter(nodes,'overlap','').length,2);
+  assert.equal(atlas.trailFilter(nodes,'shared','TIDE').length,1);
+  assert.equal(atlas.trailFilter(nodes,'unused','compass').length,1);
+  assert.equal(atlas.trailFilter(nodes,'all','hidden').length,0);
+  assert.doesNotMatch(JSON.stringify(nodes),/HIDDEN/);
+  const later=atlas.trail(doc,2);
+  assert.equal(later.length,5);
+  assert.equal(later[0].links.length,3);
+  assert.equal(later.at(-1).overlaps.length,0);
+  assert.equal(later.at(-1).page,2);
+  assert.equal(atlas.trailFilter(later,'all','relationship').length,1);
+  atlas.remove(doc,third.id);
+  assert.equal(atlas.trail(doc,1).at(-1).labels.length,0,'pair keeps a quote after its label is removed');
+  atlas.revise(doc,1,pair,1,{remove:true,confirm:true});
+  assert.equal(atlas.trail(doc,1).length,3,'last copy of a deleted passage disappears');
+  assert.equal(atlas.trailFilter(atlas.trail(doc,1),'shared','').length,0);
+  assert.throws(()=>atlas.trail(doc,3));
+  assert.throws(()=>atlas.trail({...doc,local:false},1));
+  assert.equal(atlas.trail(engine.build('Other book',[a+b+c]),1).length,0);
+  console.log('PASS: clue group identity, overlaps, reading order, hidden edges, filters, label and pair deletion');
 }

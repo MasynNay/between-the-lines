@@ -135,5 +135,44 @@
       return {id:p.id,before,after:p.history.at(-1),updates:p.history.filter(r=>r.section>since).length};
     });
   }
-  root.BTL_STORY_ATLAS=Object.freeze({categories,visible,add,remove,judgments,comparisons,save,revise,changes});
+  // A clue is one exact occurrence, irrespective of the number of labels.
+  // Build from the currently visible records on every reading-point change.
+  function trail(book,section) {
+    const byKey=new Map();
+    function include({page,start,quote}) {
+      const id=position({page,start,quote});
+      if(!byKey.has(id))byKey.set(id,{id,page,start,quote,labels:[],links:[],overlaps:[]});
+      return byKey.get(id);
+    }
+    for(const entry of visible(book,section)){
+      include(entry).labels.push({id:entry.id,label:entry.label,category:entry.category});
+    }
+    for(const pair of comparisons(book,section)){
+      const nodes=pair.sources.map(include);
+      nodes.forEach((node,i)=>node.links.push({
+        other:nodes[1-i].id,side:i,id:pair.id,title:pair.title,section:pair.section,judgment:pair.judgment
+      }));
+    }
+    const nodes=[...byKey.values()].sort((a,b)=>a.page-b.page||a.start-b.start||a.quote.length-b.quote.length);
+    for(const [i,a] of nodes.entries()){
+      for(let j=i+1;j<nodes.length;j++){
+        const b=nodes[j];
+        if(b.page!==a.page || b.start>=a.start+a.quote.length)break;
+        a.overlaps.push(b.id);
+        b.overlaps.push(a.id);
+      }
+    }
+    return nodes;
+  }
+  function trailFilter(nodes,mode,query){
+    const needle=String(query||'').trim().toLowerCase();
+    return nodes.filter(a=>{
+      if(mode==='shared'&&a.links.length<2)return false;
+      if(mode==='overlap'&&!a.overlaps.length)return false;
+      if(mode==='unused'&&a.links.length)return false;
+      return !needle||[a.quote,...a.labels.flatMap(n=>[n.label,n.category]),...a.links.map(l=>l.title)]
+        .some(v=>v.toLowerCase().includes(needle));
+    });
+  }
+  root.BTL_STORY_ATLAS=Object.freeze({categories,trail,trailFilter,visible,add,remove,judgments,comparisons,save,revise,changes});
 })(typeof window !== 'undefined' ? window : globalThis);
